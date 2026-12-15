@@ -1,0 +1,10 @@
+# Full setup: infrastructure + logging + secrets + app.
+#   ansible-playbook site.yml -e image=<dockerhub-user>/opsmind -e tag=<tag>
+- name: Set up OpsMind platform
+  hosts: local
+  gather_facts: false
+  roles:
+    - infra
+    - logging
+    - vault_secrets
+    - deploy

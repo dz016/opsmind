@@ -1,0 +1,20 @@
+- name: Read LLM API key from Vault
+  ansible.builtin.uri:
+    url: "{{ vault_addr }}/v1/{{ vault_secret_path }}"
+    headers:
+      X-Vault-Token: "{{ vault_token }}"
+    return_content: true
+  register: vault_response
+  no_log: true
+  when: use_vault | bool
+
+- name: Create/update Kubernetes secret from the Vault value
+  ansible.builtin.shell: |
+    kubectl create secret generic opsmind-secrets --from-env-file=/dev/stdin \
+      --dry-run=client -o yaml | kubectl apply -f -
+  args:
+    stdin: "LLM_API_KEY={{ vault_response.json.data.data.llm_api_key }}"
+  no_log: true
+  register: secret_result
+  changed_when: "'configured' in secret_result.stdout or 'created' in secret_result.stdout"
+  when: use_vault | bool

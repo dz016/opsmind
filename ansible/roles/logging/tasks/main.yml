@@ -1,0 +1,5 @@
+- name: Deploy Filebeat DaemonSet (ships pod logs to Logstash)
+  ansible.builtin.command:
+    cmd: kubectl apply -f {{ k8s_dir }}/filebeat.yaml
+  register: fb
+  changed_when: "'configured' in fb.stdout or 'created' in fb.stdout"

@@ -1,0 +1,14 @@
+# Image to deploy. Jenkins passes these with -e image=... -e tag=...
+image: "CHANGE_ME/opsmind"
+tag: "latest"
+
+repo_root: "{{ playbook_dir }}/.."
+k8s_dir: "{{ repo_root }}/k8s"
+
+llm_base_url: "https://api.groq.com/openai/v1"
+llm_model: "openai/gpt-oss-20b"
+
+vault_addr: "http://127.0.0.1:8200"
+vault_token: "{{ lookup('env', 'VAULT_TOKEN') | default('root', true) }}"
+vault_secret_path: "secret/data/opsmind"
+use_vault: true

@@ -1,0 +1,8 @@
+# Used by Jenkins on every push: refresh secret from Vault, roll out the new image.
+#   ansible-playbook deploy.yml -e image=<dockerhub-user>/opsmind -e tag=<build-number>
+- name: Deploy OpsMind
+  hosts: local
+  gather_facts: false
+  roles:
+    - vault_secrets
+    - deploy

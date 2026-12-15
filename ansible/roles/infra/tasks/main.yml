@@ -1,0 +1,16 @@
+- name: Start ELK stack and Vault (docker compose)
+  ansible.builtin.command:
+    cmd: docker compose -f {{ repo_root }}/infra/docker-compose.yml up -d
+  register: compose
+  changed_when: "'Started' in compose.stderr or 'Created' in compose.stderr"
+
+- name: Wait for Vault
+  ansible.builtin.wait_for: { port: 8200, timeout: 60 }
+
+- name: Wait for Elasticsearch
+  ansible.builtin.uri:
+    url: http://localhost:9200/_cluster/health
+  register: es
+  until: es.status == 200
+  retries: 30
+  delay: 5

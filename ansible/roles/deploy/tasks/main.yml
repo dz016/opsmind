@@ -1,0 +1,28 @@
+- name: Render deployment manifest with image {{ image }}:{{ tag }}
+  ansible.builtin.template:
+    src: "{{ k8s_dir }}/deployment.yaml.j2"
+    dest: "/tmp/opsmind-deployment.yaml"
+    mode: "0644"
+
+- name: Apply deployment, service and HPA
+  ansible.builtin.command:
+    cmd: "kubectl apply -f {{ item }}"
+  loop:
+    - /tmp/opsmind-deployment.yaml
+    - "{{ k8s_dir }}/service.yaml"
+    - "{{ k8s_dir }}/hpa.yaml"
+  register: applied
+  changed_when: "'unchanged' not in applied.stdout"
+
+- name: Restart pods if only the secret changed (same image tag)
+  ansible.builtin.command:
+    cmd: kubectl rollout restart deployment/opsmind
+  when:
+    - secret_result is defined
+    - secret_result is changed
+    - "'unchanged' in applied.results[0].stdout"
+
+- name: Wait for rolling update to finish (zero downtime)
+  ansible.builtin.command:
+    cmd: kubectl rollout status deployment/opsmind --timeout=180s
+  changed_when: false
