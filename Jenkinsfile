@@ -1,6 +1,6 @@
 // OpsMind CI/CD: GitHub push -> test -> build -> push to Docker Hub -> deploy to Kubernetes via Ansible.
 // Jenkins credentials needed:
-//   dockerhub   (Username with password)  Docker Hub username + access token
+//   dockerhub-creds (Username with password)  Docker Hub username + access token
 //   vault-token (Secret text)             Vault token ("root" in dev mode)
 pipeline {
     agent any
@@ -16,7 +16,7 @@ pipeline {
     environment {
         // Homebrew Jenkins on macOS does not see Docker/kubectl/ansible without this.
         PATH = "/opt/homebrew/bin:/usr/local/bin:/Applications/Docker.app/Contents/Resources/bin:${env.PATH}"
-        DOCKERHUB = credentials('dockerhub')   // gives DOCKERHUB_USR and DOCKERHUB_PSW
+        DOCKERHUB = credentials('dockerhub-creds')   // gives DOCKERHUB_USR and DOCKERHUB_PSW
         TAG = "${env.BUILD_NUMBER}"
     }
 
