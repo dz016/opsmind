@@ -22,7 +22,7 @@ GitHub ──webhook──> Jenkins ──> Test stage (pytest + retrieval quali
 OpsMind pod ──> LLM API (Groq, OpenAI-compatible). With no key it still works in "fallback" mode.
 ```
 
-| Requirement | Where |
+| Capability | How |
 |---|---|
 | Version control | GitHub |
 | CI/CD | [Jenkinsfile](Jenkinsfile), GitHub webhook trigger |
@@ -31,8 +31,7 @@ OpsMind pod ──> LLM API (Groq, OpenAI-compatible). With no key it still work
 | Orchestration & scaling | [k8s/](k8s/): Deployment (rolling update, probes), Service, HPA |
 | Monitoring & logging | JSON logs → Filebeat → Logstash → Elasticsearch → Kibana ([infra/](infra/)) |
 | Secure storage | HashiCorp Vault holds the LLM API key |
-| Innovation | Quality gates in CI: [tests/test_retrieval.py](tests/test_retrieval.py) (incident questions find the right runbook) and [tests/test_course_questions.py](tests/test_course_questions.py) (40 end-term exam questions must retrieve the fact that answers them, and off-topic questions must get "I don't know"). Jenkins fails the build if answer quality drops. |
-| Domain | AIOps |
+| AI quality gates | CI tests answer quality, not just code: [tests/test_retrieval.py](tests/test_retrieval.py) (incident questions find the right runbook) and [tests/test_course_questions.py](tests/test_course_questions.py) (40 end-term exam questions must retrieve the fact that answers them, and off-topic questions must get "I don't know"). Jenkins fails the build if answer quality drops. |
 
 ### How RAG works here ([app/rag.py](app/rag.py))
 1. **Index (at `docker build`)**: every markdown file under [docs/](docs/) is split into sections (`## ` headings; one slide = one section) and turned into TF-IDF vectors (words are lightly stemmed, so "replacing" matches "replaces"), saved inside the image. Adding a document and pushing rebuilds the index.
@@ -87,12 +86,13 @@ Or with Docker: `cp .env.example .env` (add the key), then `docker compose up --
 ## 2. One-time setup on macOS
 
 ```bash
-brew install ansible jenkins-lts ngrok
-brew services start jenkins-lts                     # http://localhost:8080
-minikube start --cpus=4 --memory=6g
+brew install ansible jenkins ngrok
+brew services start jenkins                         # http://localhost:8080
+minikube start --cpus=2 --memory=3g
 minikube addons enable metrics-server
 ```
-Docker Desktop: give it at least 8 GB RAM (Settings → Resources).
+Docker Desktop: Settings → Resources → Memory **6 GB** (minikube 3 GB + Elasticsearch, Logstash, Kibana and Vault about 2.5 GB).
+**Minimum laptop: 8 GB RAM, 4 CPU cores.** On an 8 GB machine, close other apps; Elasticsearch runs with a 512 MB heap to fit.
 
 ### Infrastructure (ELK + Vault) and first deploy
 Replace `<user>` with your Docker Hub username.
@@ -116,7 +116,7 @@ kubectl port-forward svc/opsmind 8081:80              # http://localhost:8081 (J
 1. Open http://localhost:8080 and unlock Jenkins with the password from `cat ~/.jenkins/secrets/initialAdminPassword`.
 2. Install suggested plugins (includes Git, Pipeline, GitHub, Credentials Binding, Timestamper).
 3. Manage Jenkins → Credentials → add:
-   - `dockerhub`: Username with password (Docker Hub username + access token)
+   - `dockerhub-creds`: Username with password (Docker Hub username + access token)
    - `vault-token`: Secret text, value `root` (Vault dev mode token)
 4. New Item → Pipeline → "Pipeline script from SCM" → Git → your repo URL, branch `main`, script path `Jenkinsfile`.
    Tick **GitHub hook trigger for GITScm polling**. Run it once with **Build Now**.
@@ -141,7 +141,7 @@ Kibana → Dashboards → Create → add Lens panels on the **OpsMind logs** dat
 3. **Quality gate**: break a runbook (e.g. empty `docs/oomkilled.md`), push. Jenkins fails at the Test stage and nothing is deployed. Revert.
 4. **HPA**: `./scripts/load-test.sh http://localhost:8081 120` and `kubectl get hpa opsmind -w`. Pods scale from 2 up to 5.
 5. **ELK**: show the Kibana dashboard: questions, top runbooks, latency, requests per pod.
-6. **Vault**: `docker exec -e VAULT_TOKEN=root vault vault kv get secret/opsmind`. The key is not in Git or the image.
+6. **Vault**: `docker exec -e VAULT_ADDR=http://127.0.0.1:8200 -e VAULT_TOKEN=root vault vault kv metadata get secret/opsmind` shows the secret exists (versions, dates) without printing the key, which matters on a projector. Then `kubectl get secret opsmind-secrets` shows Ansible copied it into Kubernetes. The key is not in Git or the image.
 
 ## API
 
