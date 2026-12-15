@@ -1,0 +1,11 @@
+# Local development: run the app alone with `docker compose up --build`.
+services:
+  opsmind:
+    build:
+      context: .
+      target: runtime
+    ports:
+      - "8000:8000"
+    env_file:
+      - path: .env
+        required: false
