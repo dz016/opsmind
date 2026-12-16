@@ -48,3 +48,8 @@ def test_ask_accepts_a_pasted_mcq_longer_than_500_chars():
            "C) ping -i inventory.ini all  D) ansible -m all ping. ") * 5
     assert len(mcq) > 500
     assert client.post("/ask", json={"question": mcq}).status_code == 200
+
+def test_feedback_is_accepted():
+    r = client.post("/feedback", json={"question": "pod keeps restarting", "helpful": True,
+                                       "top_doc": "crashloopbackoff.md"})
+    assert r.status_code == 200 and r.json() == {"ok": True}

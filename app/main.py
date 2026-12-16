@@ -104,3 +104,14 @@ def ask(req: AskRequest) -> AskResponse:
         answer=result["answer"], sources=sources, mode=result["mode"],
         latency_ms=latency_ms, version=APP_VERSION, pod=POD_NAME,
     )
+
+class FeedbackRequest(BaseModel):
+    question: str = Field(..., min_length=3, max_length=4000)
+    helpful: bool
+    top_doc: str | None = None
+
+
+@app.post("/feedback")
+def feedback(req: FeedbackRequest) -> dict:
+    log_event("feedback", question=req.question.strip(), helpful=req.helpful, top_doc=req.top_doc)
+    return {"ok": True}
