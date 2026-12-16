@@ -1,134 +1,370 @@
 <!doctype html>
 <html lang="en">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>OpsMind</title>
-<style>
-  :root {
-    --bg: #f6f7f9; --surface: #fff; --fg: #1b2230; --muted: #5a6476; --line: #dde2ea;
-    --accent: #2456c7; --accent-soft: #e7eefc; --code: #eef1f5; --warn: #b26a00;
-    --sans: -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
-    --mono: ui-monospace, Menlo, Consolas, monospace;
-  }
-  @media (prefers-color-scheme: dark) {
-    :root { --bg: #11151c; --surface: #181e27; --fg: #e4e8ef; --muted: #9aa4b5; --line: #2a3240;
-            --accent: #7fa6ff; --accent-soft: #1d2a45; --code: #202835; --warn: #e3a33c; }
-  }
-  * { box-sizing: border-box; }
-  body { margin: 0; background: var(--bg); color: var(--fg); font: 16px/1.6 var(--sans); }
-  main { max-width: 780px; margin: 0 auto; padding: 40px 16px 80px; display: grid; gap: 24px; }
-  h1 { margin: 0; font-size: 1.8rem; }
-  h1 span { color: var(--muted); font-weight: 400; font-size: 1rem; margin-left: 8px; }
-  form { display: flex; gap: 8px; align-items: flex-start; }
-  textarea { resize: vertical; min-height: 50px; max-height: 320px; line-height: 1.5; }
-  input, textarea { flex: 1; min-width: 0; padding: 12px 14px; font: inherit; color: var(--fg); background: var(--surface);
-          border: 1px solid var(--line); border-radius: 8px; }
-  input:focus, textarea:focus { outline: 2px solid var(--accent); outline-offset: 1px; }
-  button { padding: 12px 22px; font: inherit; font-weight: 600; color: #fff; background: var(--accent);
-           border: 0; border-radius: 8px; cursor: pointer; }
-  button:disabled { opacity: .6; cursor: wait; }
-  .chips { display: flex; flex-wrap: wrap; gap: 8px; }
-  .chip { padding: 4px 12px; font-size: .85rem; color: var(--muted); background: var(--surface);
-          border: 1px solid var(--line); border-radius: 999px; cursor: pointer; }
-  .chip:hover { color: var(--accent); border-color: var(--accent); }
-  .card { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 20px; display: grid; gap: 14px; }
-  .answer { white-space: pre-wrap; overflow-wrap: anywhere; }
-  .answer code { font-family: var(--mono); font-size: .88em; background: var(--code); padding: 1px 5px; border-radius: 4px; }
-  .answer pre { font-family: var(--mono); font-size: .85rem; background: var(--code); padding: 10px 12px; border-radius: 6px; overflow-x: auto; margin: 0; }
-  .sources { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; font-size: .88rem; color: var(--muted); }
-  .src { font-family: var(--mono); font-size: .8rem; color: var(--accent); background: var(--accent-soft); padding: 2px 8px; border-radius: 5px; }
-  .meta { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 8px; font: .78rem var(--mono); color: var(--muted);
-          border-top: 1px dashed var(--line); padding-top: 10px; }
-  .warn { color: var(--warn); }
-  footer { font: .78rem var(--mono); color: var(--muted); text-align: right; }
-  [hidden] { display: none !important; }
-</style>
-</head>
-<body>
-<main>
-  <h1>OpsMind <span>DevOps incident &amp; course assistant</span></h1>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>OpsMind</title>
+    <style>
+      :root {
+        --bg: #f6f7f9;
+        --surface: #fff;
+        --fg: #1b2230;
+        --muted: #5a6476;
+        --line: #dde2ea;
+        --accent: #2456c7;
+        --accent-soft: #e7eefc;
+        --code: #eef1f5;
+        --warn: #b26a00;
+        --sans: -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+        --mono: ui-monospace, Menlo, Consolas, monospace;
+      }
 
-  <form id="ask-form">
-    <textarea id="question" name="question" rows="2" autocomplete="off" required minlength="3" maxlength="4000"
-           placeholder="Describe a problem or ask about the course (paste a whole MCQ with its options). Enter to ask, Shift+Enter for a new line."></textarea>
-    <button id="ask-btn" type="submit">Ask</button>
-  </form>
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --bg: #11151c;
+          --surface: #181e27;
+          --fg: #e4e8ef;
+          --muted: #9aa4b5;
+          --line: #2a3240;
+          --accent: #7fa6ff;
+          --accent-soft: #1d2a45;
+          --code: #202835;
+          --warn: #e3a33c;
+        }
+      }
 
-  <div class="chips">
-    <span class="chip">My pod keeps restarting with CrashLoopBackOff</span>
-    <span class="chip">Kubernetes can't pull my image</span>
-    <span class="chip">HPA is not scaling my pods</span>
-    <span class="chip">Jenkins does not start on git push</span>
-    <span class="chip">Ansible says host unreachable</span>
-    <span class="chip">What is the role of an init container?</span>
-    <span class="chip">How do Ansible handlers work?</span>
-    <span class="chip">HPA target 60%, 12 pods at 90% CPU: how many pods?</span>
-  </div>
+      * {
+        box-sizing: border-box;
+      }
 
-  <section class="card" id="result" hidden>
-    <div class="answer" id="answer"></div>
-    <div class="sources" id="sources"></div>
-    <div class="meta"><span id="latency"></span><span id="mode"></span></div>
-  </section>
+      body {
+        margin: 0;
+        background: var(--bg);
+        color: var(--fg);
+        font: 16px/1.6 var(--sans);
+      }
 
-  <footer id="footer">loading…</footer>
-</main>
+      main {
+        max-width: 780px;
+        margin: 0 auto;
+        padding: 40px 16px 80px;
+        display: grid;
+        gap: 24px;
+      }
 
-<script>
-  const $ = (id) => document.getElementById(id);
-  const escapeHtml = (s) => s.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+      h1 {
+        margin: 0;
+        font-size: 1.8rem;
+      }
 
-  // Minimal markdown: ```code blocks```, `inline code`, **bold**
-  function render(text) {
-    return escapeHtml(text)
-      .replace(/```[a-z]*\n?([\s\S]*?)```/g, (_, code) => `<pre>${code.trim()}</pre>`)
-      .replace(/`([^`\n]+)`/g, "<code>$1</code>")
-      .replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>");
-  }
+      h1 span {
+        color: var(--muted);
+        font-weight: 400;
+        font-size: 1rem;
+        margin-left: 8px;
+      }
 
-  async function loadInfo() {
-    try {
-      const info = await (await fetch("/info")).json();
-      $("footer").textContent = `build v${info.version} · pod ${info.pod} · ${info.runbooks} runbooks + ${info.course_docs} course docs` +
-        (info.llm_enabled ? "" : " · LLM off (fallback mode)");
-    } catch { $("footer").textContent = ""; }
-  }
+      form {
+        display: flex;
+        gap: 8px;
+        align-items: flex-start;
+      }
 
-  async function ask(question) {
-    $("ask-btn").disabled = true;
-    $("ask-btn").textContent = "Thinking…";
-    try {
-      const res = await fetch("/ask", {
-        method: "POST", headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ question }),
+      textarea {
+        resize: vertical;
+        min-height: 50px;
+        max-height: 320px;
+        line-height: 1.5;
+      }
+
+      input,
+      textarea {
+        flex: 1;
+        min-width: 0;
+        padding: 12px 14px;
+        font: inherit;
+        color: var(--fg);
+        background: var(--surface);
+        border: 1px solid var(--line);
+        border-radius: 8px;
+      }
+
+      input:focus,
+      textarea:focus {
+        outline: 2px solid var(--accent);
+        outline-offset: 1px;
+      }
+
+      button {
+        padding: 12px 22px;
+        font: inherit;
+        font-weight: 600;
+        color: #fff;
+        background: var(--accent);
+        border: 0;
+        border-radius: 8px;
+        cursor: pointer;
+      }
+
+      button:disabled {
+        opacity: 0.6;
+        cursor: wait;
+      }
+
+      .chips {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+      }
+
+      .chip {
+        padding: 4px 12px;
+        font-size: 0.85rem;
+        color: var(--muted);
+        background: var(--surface);
+        border: 1px solid var(--line);
+        border-radius: 999px;
+        cursor: pointer;
+      }
+
+      .chip:hover {
+        color: var(--accent);
+        border-color: var(--accent);
+      }
+
+      .card {
+        background: var(--surface);
+        border: 1px solid var(--line);
+        border-radius: 10px;
+        padding: 20px;
+        display: grid;
+        gap: 14px;
+      }
+
+      .answer {
+        white-space: pre-wrap;
+        overflow-wrap: anywhere;
+      }
+
+      .answer code {
+        font-family: var(--mono);
+        font-size: 0.88em;
+        background: var(--code);
+        padding: 1px 5px;
+        border-radius: 4px;
+      }
+
+      .answer pre {
+        font-family: var(--mono);
+        font-size: 0.85rem;
+        background: var(--code);
+        padding: 10px 12px;
+        border-radius: 6px;
+        overflow-x: auto;
+        margin: 0;
+      }
+
+      .sources {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        align-items: center;
+        font-size: 0.88rem;
+        color: var(--muted);
+      }
+
+      .src {
+        font-family: var(--mono);
+        font-size: 0.8rem;
+        color: var(--accent);
+        background: var(--accent-soft);
+        padding: 2px 8px;
+        border-radius: 5px;
+      }
+
+      .meta {
+        display: flex;
+        justify-content: space-between;
+        flex-wrap: wrap;
+        gap: 8px;
+        font: 0.78rem var(--mono);
+        color: var(--muted);
+        border-top: 1px dashed var(--line);
+        padding-top: 10px;
+      }
+
+      .warn {
+        color: var(--warn);
+      }
+
+      footer {
+        font: 0.78rem var(--mono);
+        color: var(--muted);
+        text-align: right;
+      }
+
+      [hidden] {
+        display: none !important;
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <h1>OpsMind <span>DevOps incident &amp; course assistant</span></h1>
+
+      <form id="ask-form">
+        <textarea
+          id="question"
+          name="question"
+          rows="2"
+          autocomplete="off"
+          required
+          minlength="3"
+          maxlength="4000"
+          placeholder="Describe a problem or ask about the course (paste a whole MCQ with its options). Enter to ask, Shift+Enter for a new line."
+        ></textarea>
+        <button id="ask-btn" type="submit">Ask</button>
+      </form>
+
+      <div class="chips">
+        <span class="chip">My pod keeps restarting with CrashLoopBackOff</span>
+        <span class="chip">Kubernetes can't pull my image</span>
+        <span class="chip">HPA is not scaling my pods</span>
+        <span class="chip">Jenkins does not start on git push</span>
+        <span class="chip">Ansible says host unreachable</span>
+        <span class="chip">What is the role of an init container?</span>
+        <span class="chip">How do Ansible handlers work?</span>
+        <span class="chip">HPA target 60%, 12 pods at 90% CPU: how many pods?</span>
+      </div>
+
+      <section class="card" id="result" hidden>
+        <div class="answer" id="answer"></div>
+        <div class="sources" id="sources"></div>
+        <div class="meta">
+          <span id="latency"></span>
+          <span id="mode"></span>
+        </div>
+        <div id="feedback" hidden>
+          Helpful?
+          <button type="button" data-v="1">&#128077;</button>
+          <button type="button" data-v="0">&#128078;</button>
+        </div>
+      </section>
+
+      <footer id="footer">loading…</footer>
+    </main>
+
+    <script>
+      const $ = (id) => document.getElementById(id);
+      let last = null;
+
+      const escapeHtml = (s) =>
+        s.replace(/[&<>"']/g, (c) =>
+          ({
+            "&": "&amp;",
+            "<": "&lt;",
+            ">": "&gt;",
+            '"': "&quot;",
+            "'": "&#39;",
+          })[c],
+        );
+
+      // Minimal markdown: ```code blocks```, `inline code`, **bold**
+      function render(text) {
+        return escapeHtml(text)
+          .replace(/```[a-z]*\n?([\s\S]*?)```/g, (_, code) => `<pre>${code.trim()}</pre>`)
+          .replace(/`([^`\n]+)`/g, "<code>$1</code>")
+          .replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>");
+      }
+
+      async function loadInfo() {
+        try {
+          const info = await (await fetch("/info")).json();
+          $("footer").textContent =
+            `build v${info.version} · pod ${info.pod} · ${info.runbooks} runbooks + ${info.course_docs} course docs` +
+            (info.llm_enabled ? "" : " · LLM off (fallback mode)");
+        } catch {
+          $("footer").textContent = "";
+        }
+      }
+
+      async function ask(question) {
+        $("ask-btn").disabled = true;
+        $("ask-btn").textContent = "Thinking…";
+        $("feedback").hidden = true;
+
+        try {
+          const res = await fetch("/ask", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ question }),
+          });
+
+          if (!res.ok) {
+            throw new Error(`Server returned ${res.status}`);
+          }
+
+          const data = await res.json();
+          $("answer").innerHTML = render(data.answer);
+          $("sources").innerHTML = data.sources.length
+            ? "Sources: " +
+              data.sources
+                .map(
+                  (s) =>
+                    `<span class="src">${escapeHtml(s.doc)} · ${s.score.toFixed(2)}</span>`,
+                )
+                .join("")
+            : '<span class="warn">Not covered by the runbooks or course notes</span>';
+          $("latency").textContent = `answered in ${(data.latency_ms / 1000).toFixed(2)} s`;
+          $("mode").textContent =
+            `build v${data.version} · pod ${data.pod} · ${data.mode}`;
+          last = { question, top_doc: data.sources[0]?.doc ?? null };
+          $("feedback").hidden = false;
+        } catch (err) {
+          $("answer").textContent =
+            `Something went wrong: ${err.message}. Check that the API is running and try again.`;
+          $("sources").innerHTML = "";
+          $("latency").textContent = "";
+          $("mode").textContent = "";
+        } finally {
+          $("result").hidden = false;
+          $("ask-btn").disabled = false;
+          $("ask-btn").textContent = "Ask";
+        }
+      }
+
+      $("ask-form").addEventListener("submit", (e) => {
+        e.preventDefault();
+        ask($("question").value.trim());
       });
-      if (!res.ok) throw new Error(`Server returned ${res.status}`);
-      const data = await res.json();
-      $("answer").innerHTML = render(data.answer);
-      $("sources").innerHTML = data.sources.length
-        ? "Sources: " + data.sources.map((s) => `<span class="src">${escapeHtml(s.doc)} · ${s.score.toFixed(2)}</span>`).join("")
-        : '<span class="warn">Not covered by the runbooks or course notes</span>';
-      $("latency").textContent = `answered in ${(data.latency_ms / 1000).toFixed(2)} s`;
-      $("mode").textContent = `build v${data.version} · pod ${data.pod} · ${data.mode}`;
-    } catch (err) {
-      $("answer").textContent = `Something went wrong: ${err.message}. Check that the API is running and try again.`;
-      $("sources").innerHTML = ""; $("latency").textContent = ""; $("mode").textContent = "";
-    } finally {
-      $("result").hidden = false;
-      $("ask-btn").disabled = false;
-      $("ask-btn").textContent = "Ask";
-    }
-  }
 
-  $("ask-form").addEventListener("submit", (e) => { e.preventDefault(); ask($("question").value.trim()); });
-  // Enter asks, Shift+Enter adds a line (for pasting multiple-choice options).
-  $("question").addEventListener("keydown", (e) => {
-    if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); $("ask-form").requestSubmit(); }
-  });
-  document.querySelectorAll(".chip").forEach((chip) =>
-    chip.addEventListener("click", () => { $("question").value = chip.textContent; ask(chip.textContent); }));
-  loadInfo();
-</script>
-</body>
+      // Enter asks, Shift+Enter adds a line (for pasting multiple-choice options).
+      $("question").addEventListener("keydown", (e) => {
+        if (e.key === "Enter" && !e.shiftKey) {
+          e.preventDefault();
+          $("ask-form").requestSubmit();
+        }
+      });
+
+      document.querySelectorAll(".chip").forEach((chip) =>
+        chip.addEventListener("click", () => {
+          $("question").value = chip.textContent;
+          ask(chip.textContent);
+        }),
+      );
+
+      document.querySelectorAll("#feedback button").forEach((b) =>
+        b.addEventListener("click", async () => {
+          await fetch("/feedback", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ ...last, helpful: b.dataset.v === "1" }),
+          });
+          $("feedback").hidden = true;
+        }),
+      );
+
+      loadInfo();
+    </script>
+  </body>
 </html>
