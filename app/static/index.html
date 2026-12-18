@@ -311,7 +311,7 @@
               data.sources
                 .map(
                   (s) =>
-                    `<span class="src">${escapeHtml(s.doc)} · ${s.score.toFixed(2)}</span>`,
+                    `<span class="src" title="${escapeHtml(s.doc)}">${escapeHtml(s.title)}${s.section && s.section !== s.title ? " › " + escapeHtml(s.section) : ""} · ${s.score.toFixed(2)}</span>`,
                 )
                 .join("")
             : '<span class="warn">Not covered by the runbooks or course notes</span>';

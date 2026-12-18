@@ -41,6 +41,7 @@ class Source(BaseModel):
     doc: str
     title: str
     score: float
+    section: str = ""
 
 
 class AskResponse(BaseModel):
