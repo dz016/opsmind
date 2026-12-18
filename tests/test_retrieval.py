@@ -22,6 +22,7 @@ GOLDEN = [
     ("kibana discover shows no documents", "kibana-no-logs.md"),
     ("vault returns 403 when reading my secret", "vault-secrets.md"),
     ("pod cannot resolve service name, DNS lookup fails inside the cluster", "dns-not-resolving.md"),
+    ("browser says certificate has expired, https not working", "expired-tls-certificate.md"),
 ]
 
 
