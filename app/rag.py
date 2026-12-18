@@ -188,7 +188,7 @@ def answer(question: str) -> dict:
     for h in hits:  # one source line per document
         if h["doc"] not in listed:
             listed.add(h["doc"])
-            sources.append({"doc": h["doc"], "title": h["title"], "score": h["score"]})
+            sources.append({"doc": h["doc"], "title": h["title"], "score": h["score"] , "section": h["text"].splitlines()[0].lstrip("# ").strip()})
 
     if top_score < MIN_SCORE or coverage(question) < MIN_COVERAGE:
         return {

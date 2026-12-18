@@ -31,6 +31,7 @@ def test_ask_returns_answer_and_sources():
     assert data["answer"]
     assert data["sources"][0]["doc"] == "crashloopbackoff.md"
     assert len(data["sources"]) <= 3
+    assert data["sources"][0]["section"]
 
 
 def test_ask_rejects_empty_question():
