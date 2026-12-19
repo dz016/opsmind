@@ -23,6 +23,7 @@ GOLDEN = [
     ("vault returns 403 when reading my secret", "vault-secrets.md"),
     ("pod cannot resolve service name, DNS lookup fails inside the cluster", "dns-not-resolving.md"),
     ("browser says certificate has expired, https not working", "expired-tls-certificate.md"),
+    ("toomanyrequests you have reached your pull rate limit docker hub", "docker-hub-rate-limit.md"),
 ]
 
 
